@@ -6570,6 +6570,30 @@ func TestMinLatencyDERPregion(t *testing.T) {
 	}
 }
 
+func TestCheckPrefsAutoUpdateRequiresChecks(t *testing.T) {
+	// Force auto-update to be supported so we exercise the Apply-requires-Check
+	// invariant rather than the platform-support branch, which would otherwise
+	// mask it on platforms where auto-update is unavailable.
+	restore := feature.HookCanAutoUpdate.SetForTest(func() bool { return true })
+	defer restore()
+
+	lb := newTestLocalBackend(t)
+
+	// Apply without Check is a contradiction: Apply requires Check to be set.
+	prefs := ipn.NewPrefs()
+	prefs.AutoUpdate = ipn.AutoUpdatePrefs{Check: false, Apply: opt.NewBool(true)}
+	err := lb.CheckPrefs(prefs)
+	if err == nil || !strings.Contains(err.Error(), "update checks are disabled") {
+		t.Errorf("CheckPrefs(Apply=true, Check=false) = %v; want an error about update checks being disabled", err)
+	}
+
+	// The valid combination must still be accepted.
+	prefs.AutoUpdate.Check = true
+	if err := lb.CheckPrefs(prefs); err != nil {
+		t.Errorf("CheckPrefs(Apply=true, Check=true) = %v; want nil", err)
+	}
+}
+
 func TestEnableAutoUpdates(t *testing.T) {
 	lb := newTestLocalBackend(t)
 

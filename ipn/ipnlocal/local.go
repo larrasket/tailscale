@@ -5065,6 +5065,9 @@ func (b *LocalBackend) checkAutoUpdatePrefsLocked(p *ipn.Prefs) error {
 	if p.AutoUpdate.Apply.EqualBool(true) && !feature.CanAutoUpdate() {
 		return errors.New("Auto-updates are not supported on this platform.")
 	}
+	if p.AutoUpdate.Apply.EqualBool(true) && !p.AutoUpdate.Check {
+		return errors.New("Auto-updates cannot be enabled while update checks are disabled.")
+	}
 	return nil
 }
 
